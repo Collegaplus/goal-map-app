@@ -1,6 +1,6 @@
 "use strict";
-const CACHE = "goalmap-local-standalone-v2";
-const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "title.woff2", "art/calm.jpg", "art/create.jpg", "art/debt.jpg", "art/family.jpg", "art/feel-healthy.jpg", "art/home.jpg", "art/invest.jpg", "art/learn.jpg", "art/love.jpg", "art/move.jpg", "art/network.jpg", "art/quit.jpg", "art/save.jpg", "art/sleep.jpg", "art/travel.jpg", "art/work.jpg"];
+const CACHE = "goalmap-local-standalone-v3";
+const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "art/calm.jpg", "art/create.jpg", "art/debt.jpg", "art/family.jpg", "art/feel-healthy.jpg", "art/home.jpg", "art/invest.jpg", "art/learn.jpg", "art/love.jpg", "art/move.jpg", "art/network.jpg", "art/quit.jpg", "art/save.jpg", "art/sleep.jpg", "art/travel.jpg", "art/work.jpg"];
 const allowed = new Set(FILES.map(path => new URL(path, self.registration.scope).href));
 self.addEventListener("install", event => {
  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));

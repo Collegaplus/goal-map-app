@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-l2/nm+evmx51nrfVKApYQL4tXToGq+WEczduhDm2uQo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-O5aSU0X1+QHR8YPPCdl1Kwe/VjXNsAjHCAuwZ+1ZlG0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'none'; connect-src 'none'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Goal Map</title>
 <meta name="referrer" content="no-referrer">
@@ -18,8 +18,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-ap
 main{max-width:920px;margin:0 auto;padding:16px}
 h1,h2,.serif{font-family:Georgia,"Times New Roman",serif}
 header{display:flex;align-items:center;justify-content:flex-end;gap:8px}header:has(#install[hidden]){display:none}
-@font-face{font-family:"Map Title";src:url(title.woff2) format("woff2");font-weight:700;font-display:swap}
-h1{font-family:"Map Title",Georgia,serif;font-weight:700;font-size:2.8rem;line-height:1.2;margin:0;padding:0 4px;background:linear-gradient(90deg,#7b2d8e,#d6336c,#e8950c);-webkit-background-clip:text;background-clip:text;color:transparent}
 button,.btn{font:inherit;border:1px solid var(--plum);background:transparent;color:var(--plum);border-radius:999px;padding:8px 16px;cursor:pointer;text-decoration:none;display:inline-block}
 button.primary{background:var(--plum);color:#fff}
 button.danger{border-color:#a2372f;color:#a2372f}
@@ -155,6 +153,7 @@ body[data-tab=plan] :is(#board,#nudge,#extra,#me){display:none}
 <button id="ai">Turn on AI</button>
 <button id="remind">Morning nudge</button>
 <button id="backup">Backup</button>
+<a class="btn" id="app-download" href="https://github.com/Collegaplus/goal-map-app/archive/refs/heads/main.zip" rel="noopener noreferrer" target="_blank">Download app (ZIP)</a>
 <button id="learning-map" class="primary">🌌 My learning map</button>
 </footer>
 <p class="hint" id="saved" role="status"></p>
@@ -912,7 +911,7 @@ $("#privacy").addEventListener("click",()=>open(el("h2",{},"Privacy & credits"),
  el("p",{},"Goals, pictures, notes, plans and progress are stored in this browser on this device, not sent anywhere. Clearing browser data or changing browsers may remove them. Export a backup if you want to keep them."),
  el("p",{},"External Google AI and calendar links open only when you choose. Goal Map does not send your goal data; the external service has its own privacy terms. Use the calendar file for an offline reminder."),
  el("p",{},"© 2026 Goal Map creator. Original application design and code: all rights reserved where applicable. You may use the app for personal planning. No open-source licence is granted for the application."),
- el("p",{class:"hint"},"Illustrations generated using Higgsfield; Dancing Script font distributed under the SIL Open Font License (see bundled notice)."),btn("Close",close,"primary")));
+ el("p",{class:"hint"},"Illustrations generated using Higgsfield."),btn("Close",close,"primary")));
 
 const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
 let prompt_;

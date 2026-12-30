@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-l2/nm+evmx51nrfVKApYQL4tXToGq+WEczduhDm2uQo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Goal Map</title>
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="A gentle visual goal map. Your goals and pictures stay in your browser.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#6d3f6b">
+<style>
+:root{--bg:#f7f1ea;--card:#fffdf9;--ink:#33232f;--soft:#7d6a78;--plum:#6d3f6b;--teal:#2f8f8c;--copper:#c47a45;--rose:#d79bb4;box-sizing:border-box}
+*,*:before,*:after{box-sizing:inherit}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{max-width:920px;margin:0 auto;padding:16px}
+h1,h2,.serif{font-family:Georgia,"Times New Roman",serif}
+header{display:flex;align-items:center;justify-content:flex-end;gap:8px}header:has(#install[hidden]){display:none}
+@font-face{font-family:"Map Title";src:url(title.woff2) format("woff2");font-weight:700;font-display:swap}
+h1{font-family:"Map Title",Georgia,serif;font-weight:700;font-size:2.8rem;line-height:1.2;margin:0;padding:0 4px;background:linear-gradient(90deg,#7b2d8e,#d6336c,#e8950c);-webkit-background-clip:text;background-clip:text;color:transparent}
+button,.btn{font:inherit;border:1px solid var(--plum);background:transparent;color:var(--plum);border-radius:999px;padding:8px 16px;cursor:pointer;text-decoration:none;display:inline-block}
+button.primary{background:var(--plum);color:#fff}
+button.danger{border-color:#a2372f;color:#a2372f}
+#nudge{background:var(--card);border-left:6px solid #d6336c;border-radius:12px;padding:12px 16px;margin:14px 0;box-shadow:0 2px 8px #0001}
+#nudge p{margin:0 0 8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#side{background:linear-gradient(135deg,#fff3dc,#fbe3ee);border-radius:14px;padding:14px 16px;margin:14px 0;box-shadow:0 2px 8px #0001}
+#side p{margin:0 0 8px}
+#side h2{margin:0 0 6px;font-size:1.15rem}
+.bar{height:18px;border-radius:99px;background:#f6dce8;overflow:hidden;margin:6px 0 10px;box-shadow:inset 0 1px 3px #7b2d8e33}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7b2d8e,#d6336c,#ffb703);transition:width .5s}
+.step{border-left:5px solid var(--c,var(--teal));padding-left:8px!important}
+.step .tip{display:block;font-size:.85rem;color:var(--soft);margin-top:3px}
+.ideas button{display:block;width:100%;text-align:left;border-radius:10px;margin:6px 0}
+.check{display:flex;gap:6px;align-items:center;font-weight:400}
+.check input{width:auto}
+.step .name{border:0;padding:0;color:var(--soft);font-size:.85rem;text-align:left;text-decoration:underline;border-radius:0}
+.confetti{position:fixed;top:-20px;z-index:9;pointer-events:none;font-size:1.3rem;animation:fall 1.6s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(420deg);opacity:.2}}
+@media(prefers-reduced-motion:reduce){.confetti{display:none}.bar i{transition:none}}
+.step{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid #eadfe6}
+.step div{flex:1;min-width:0;overflow-wrap:anywhere}
+.step small{display:block;color:var(--soft)}
+.step button{padding:6px 10px}
+#picks{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0}
+#picks button{border-radius:12px;text-align:left;padding:10px;border-color:#cdbbc8;color:var(--ink)}
+#picks button[aria-pressed="true"]{background:var(--plum);border-color:var(--plum);color:#fff}
+#picks span{display:block;font-size:1.6rem}
+#picks em{display:block;font-size:.75rem;font-style:normal}
+.sticky{position:sticky;bottom:-18px;background:var(--card);padding:6px 0 18px;margin-bottom:-18px}
+#board{margin:12px 0;padding:8px;border-radius:14px;background:#fffdf9;box-shadow:0 6px 22px #3a1f3330}
+.cloud{column-count:2;column-gap:4px}
+@media(min-width:700px){.cloud{column-count:4}}
+.cut{display:block;position:relative;width:100%;margin:0 0 4px;padding:0;border:3px solid #fff;border-radius:3px;background:#fff;break-inside:avoid;box-shadow:0 2px 7px #0004;transform:rotate(var(--r));overflow:visible}
+.cut img{display:block;width:100%;height:auto}
+.cut .tape{position:absolute;top:-6px;left:22%;width:52%;height:12px;opacity:.93;transform:rotate(var(--t));background:radial-gradient(#fff9 1px,transparent 1.6px) 0 0/6px 6px,var(--g)}
+.cut .won{position:absolute;right:2px;top:2px;font-size:1.6rem;filter:drop-shadow(0 1px 2px #0008)}
+#centre{margin:8px 2px 12px;background:var(--card);border:10px solid var(--rose);outline:3px solid #7a4a86;border-radius:6px;padding:14px;text-align:center;color:var(--ink);cursor:pointer;box-shadow:0 4px 14px #0004;background-image:radial-gradient(#d9b45a40 1.5px,transparent 2px);background-size:14px 14px}
+#year{display:flex;justify-content:center;gap:8px;font:700 2.3rem Georgia,serif}
+#year span{background:#fff;border-radius:50%;width:1.45em;height:1.45em;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 5px #0004;transform:rotate(var(--r))}
+#words{font:italic 1.6rem Georgia,serif;text-transform:uppercase;letter-spacing:.08em;margin-top:8px;overflow-wrap:anywhere}
+.addmore{flex:1;border-style:dashed}
+.boardbar{display:flex;gap:6px;margin-top:6px}
+.free{position:relative}
+.free>.cut,.free>#centre{position:absolute;margin:0}
+.arranging .cut,.arranging #centre{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.arranging img{pointer-events:none}
+.arranging .sel{outline:3px dashed var(--plum);outline-offset:2px}
+.grip{position:absolute;right:-12px;bottom:-12px;width:32px;height:32px;border-radius:50%;background:var(--plum);color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.1rem;touch-action:none;cursor:nwse-resize;box-shadow:0 2px 6px #0006;z-index:2}
+#tools{position:fixed;left:0;right:0;bottom:0;z-index:8;background:#fffdf9f2;box-shadow:0 -3px 14px #0003;padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.arranging{padding-bottom:130px!important}
+.pics{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.pics figure{margin:0;position:relative;width:calc(50% - 4px)}
+.pics img{width:100%;border-radius:8px;display:block}
+.pics button{position:absolute;right:4px;top:4px;background:#fffd;padding:2px 9px}
+dialog{width:min(520px,94vw);max-height:90vh;border:0;border-radius:16px;padding:18px;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#2a1626aa}
+label{display:block;margin:10px 0 2px;font-weight:600;font-size:.9rem}
+input,select,textarea{font:inherit;width:100%;padding:9px;border:1px solid #cdbbc8;border-radius:8px;background:#fff;color:var(--ink)}
+.hint{color:var(--soft);font-size:.85rem;margin:4px 0}
+footer{margin:22px 0;display:flex;flex-wrap:wrap;gap:8px}
+.mile{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;align-items:center}
+.mile input:first-child{flex:1 1 100%}.mile input[type=date]{flex:1}
+.check input{width:auto;flex:none}ul.miles{list-style:none;padding:0}.keep{white-space:pre-wrap}.due{background:#f6e3ea;border-radius:12px;padding:10px 12px}
+#nudge button{max-width:100%}
+.tabs{display:flex;gap:6px;margin:0 0 10px}.tabs button{flex:1;padding-left:4px;padding-right:4px}
+.goalname{border:0;background:none;padding:6px 0;font-weight:700;text-align:left;color:var(--ink)}
+ul.over{list-style:none;padding:0;margin:0 0 10px}ul.over li{display:flex;gap:8px;padding:3px 0}ul.over small{color:var(--soft)}
+.guide{border-bottom:1px dashed #6b3f6b55;margin-bottom:12px;padding-bottom:12px}.guide h3{margin:0 0 6px}.joke{font-style:italic;margin-bottom:6px}
+.companion{border-top:1px solid #dfcfdf;margin:14px 0;padding-top:12px}.companion>summary{font-weight:700;color:#653d69;cursor:pointer}.companion-body{margin-top:12px}.tutor-message{padding:10px 12px;border-radius:12px;margin:9px 0;overflow-wrap:anywhere}.tutor-message p{margin:5px 0}.tutor-me{background:#fffaf6;border:1px solid #e6d7dc;margin-left:12px}.tutor-guide{background:#fff9e9;border:1px solid #ebdfc3;margin-right:12px}.tutor-follow{font-weight:600;color:#653d69}.companion textarea{width:100%;box-sizing:border-box}
+.knowledge-group{margin:18px 0}.knowledge-group h2{font-size:1.2em;color:#653d69}.knowledge-card{border:1px solid #e1d4df;border-left:4px solid #6c947d;padding:12px;border-radius:12px;margin:9px 0;background:#fffdfa}.knowledge-card h3{margin:0 0 8px}.knowledge-tag{display:inline-block;background:#e6f0e5;color:#2d6d50;padding:4px 9px;border-radius:20px;font-size:.83em;font-weight:600}.knowledge-card details{margin-top:8px}.knowledge-card select{max-width:100%;margin:12px 0}
+.lessonbox{background:#f3e9f3;border-radius:14px;padding:4px 14px;margin:10px 0}.lesson{white-space:pre-line;line-height:1.55}
+.example{background:#fffdf9;border:1px dashed #6b3f6b66;border-radius:12px;padding:10px 12px;user-select:text}
+.win{margin:2px 0;opacity:.75}
+textarea.answer{min-height:8em;resize:vertical;line-height:1.5;margin:6px 0 10px}
+main{padding-bottom:92px}
+body[data-tab=board] :is(#nudge,#extra,#me),body[data-tab=today] :is(#board,#me),body[data-tab=me] :is(#board,#nudge,#extra){display:none}
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:7;display:flex;background:#fffdf9f7;box-shadow:0 -2px 12px #0002;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+#tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;border-radius:12px;background:none;font-size:.85rem;padding:6px}
+#tabs button span{font-size:1.25rem}#tabs button[aria-current]{background:#f3e9f3;font-weight:700}
+.arranging #tabs{display:none}
+
+body:not([data-tab=plan]) #annual{display:none}
+body[data-tab=plan] :is(#board,#nudge,#extra,#me){display:none}
+.annual-intro{background:linear-gradient(135deg,#f3e9f3,#fff3dc);padding:20px;border-radius:16px;margin:14px 0}
+.annual-kicker{font-size:.76rem;letter-spacing:.13em;font-weight:700;color:var(--plum);margin:0 0 6px}
+.annual-intro h2{font-size:2rem;margin:0 0 6px;line-height:1.15}
+.annual-intro p:last-child{margin-bottom:0}
+.annual-panel{margin:14px 0;background:var(--card);border-radius:14px;padding:14px 16px;box-shadow:0 2px 8px #0001;overflow-wrap:anywhere}
+.annual-panel h3{margin:0 0 8px;font:700 1.25rem Georgia,serif}
+.annual-summary{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0;color:var(--soft)}
+.annual-summary b{color:var(--plum);font-size:1.12rem}
+.annual-goals,.annual-quarters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px}
+.annual-goal,.annual-quarter{border:1px solid #e6d9e3;border-radius:12px;padding:12px;min-width:0}
+.annual-goal{border-left:4px solid var(--goal-color,var(--plum))}
+.annual-area{margin:0;color:var(--soft);font-size:.8rem}
+.annual-goal h4,.annual-quarter h3{margin:4px 0 6px;font-size:1.05rem}
+.annual-goal p{margin:4px 0 8px}
+.annual-goal small,.annual-mile small,.annual-choice small{display:block;color:var(--soft);font-size:.8rem}
+.annual-path{margin-top:12px;padding-left:9px;border-left:2px solid #d6abbf}
+.annual-path-node{margin:8px 0;padding-left:8px}
+.annual-little{padding:7px 0;border-top:1px solid #eadfe6;display:flex;align-items:flex-start;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.annual-little button{font-size:.78rem;padding:4px 8px}
+.annual-active{color:var(--teal)!important;font-weight:700}
+.annual-step-editor select{flex:1 1 100%}
+.annual-mile{padding:6px 0;border-top:1px solid #eadfe6}
+.annual-mile label,.annual-choice{align-items:flex-start}
+.annual-choice{background:#f7f1f5;border-radius:10px;padding:10px}
+.annual-milestone-edit{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0;padding:10px;background:#f7f1ea;border-radius:10px}
+.annual-milestone-edit input[type=text]{flex:1 1 100%}
+.annual-milestone-edit input[type=date]{flex:1 1 130px;min-width:0}
+.annual-milestone-edit .check{margin:0}
+.annual-milestone-edit button{padding:6px 10px}
+@media(max-width:370px){#tabs button{font-size:.74rem}}
+.unavailable,[aria-disabled="true"]{opacity:.64;cursor:not-allowed;border-style:dashed}
+.unavailable:focus-visible,[aria-disabled="true"]:focus-visible{outline:2px solid var(--plum);outline-offset:3px}
+#unavailable-notice{position:fixed;bottom:calc(78px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:20;background:var(--ink);color:#fff;border-radius:12px;padding:10px 16px;max-width:90vw;text-align:center;pointer-events:none}
+#dlg .unavailable-info{color:var(--soft);font-size:.85rem;margin:5px 0}
+</style>
+</head>
+<body>
+<main>
+<header aria-label="App installation"><button id="install" hidden>Install</button></header>
+<section id="board"><div class="cloud" id="top"></div><div id="centre" role="button" tabindex="0"><div id="year"></div><div id="words"></div></div><div class="cloud" id="bottom"></div><div class="boardbar"><button id="more" class="addmore">+ Add a goal</button><button id="arrange">✋ Arrange</button></div></section>
+<div id="tools" hidden></div>
+<section id="nudge" aria-live="polite"></section>
+<div id="extra"></div>
+<section id="annual" aria-label="2027 goal planning"></section>
+<div id="me">
+<h2>Me</h2>
+<footer>
+<button id="pick">Choose goals</button>
+<button id="ai">Turn on AI</button>
+<button id="remind">Morning nudge</button>
+<button id="backup">Backup</button>
+<button id="learning-map" class="primary">🌌 My learning map</button>
+</footer>
+<p class="hint" id="saved" role="status"></p>
+<p class="hint">Your map and pictures stay in this browser. No sign-in, cloud sync, tracking or built-in AI. Make a backup before clearing site data or changing devices. Standalone edition.</p>
+<button id="privacy" type="button">Privacy &amp; credits</button>
+</div>
+</main>
+<nav id="tabs" aria-label="Sections">
+<button type="button" data-tab="board"><span aria-hidden="true">🖼️</span>My board</button>
+<button type="button" data-tab="today"><span aria-hidden="true">🧭</span>Today</button>
+<button type="button" data-tab="plan"><span aria-hidden="true">🌱</span>2027</button>
+<button type="button" data-tab="me"><span aria-hidden="true">🙂</span>Me</button>
+</nav>
+<dialog id="dlg"></dialog>
+<div id="unavailable-notice" role="status" hidden></div>
+<script>
+"use strict";
+const KEY="goalmap-local-v1.map";
+const COLORS={Health:"#2f8f8c",Money:"#c9962b",Work:"#4a6fb3","Home & love":"#c2577f","Joy & learning":"#8a5cc0",Travel:"#c47a45",Other:"#7d6a78"};
+const AREAS={Health:"🌿",Money:"💶",Work:"💼","Home & love":"🏡","Joy & learning":"🎨",Travel:"⛰️",Other:"✨"};
+const COMMON=[
+["feel-healthy","Health","🌿","Feel healthy","Drink a glass of water and take five slow breaths"],
+["sleep","Health","😴","Sleep better","Put your phone away 20 minutes before bed"],
+["move","Health","🚶","Move more","Take a 10-minute easy walk"],
+["calm","Health","🧘","Less stress","Sit quietly for five minutes"],
+["quit","Health","🚭","Quit smoking or vaping","Note one moment you wanted it, and what you did instead"],
+["family","Home & love","👶","Grow our family","Do one kind thing for yourself today"],
+["home","Home & love","🏡","A peaceful home","Clear one small spot"],
+["love","Home & love","❤️","Time with loved ones","Send someone a warm message"],
+["save","Money","🐷","Build an emergency fund","Write down today's spending"],
+["invest","Money","📈","Learn investing","Look up what compound interest means"],
+["debt","Money","💳","Pay off debt","List one debt and its monthly payment"],
+["work","Work","💼","Do well at work","Pick the one task that matters most today"],
+["network","Work","🤝","Grow my network","Leave one thoughtful comment online"],
+["learn","Joy & learning","📚","Learn something new","Spend 10 minutes on it"],
+["create","Joy & learning","🎨","Create for fun","Make something small, just for you"],
+["travel","Travel","⛰️","Travel more","Save one place you want to see"]
+].map(([key,area,icon,title,step])=>({key,area,icon,title,step}));
+const AREA_ART={Health:"feel-healthy",Money:"save",Work:"work","Home & love":"home","Joy & learning":"create",Travel:"travel",Other:"calm"};
+const photosOf=g=>[g.photo,...(g.more||[])].filter(Boolean);
+const starter=()=>({words:"Look how far I can go.",hidden:"",side:{about:"",week:"",chosen:false,result:"",idea:null,past:[]},goals:[]});
+const preset=g=>COMMON.find(c=>c.key===g.key);
+const $=s=>document.querySelector(s);
+function el(tag,attrs={},...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs)){if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v===true?"":v)}e.append(...kids.filter(k=>k!=null));return e}
+const str=v=>typeof v==="string"?v:"";
+const cleanIdea=i=>i&&str(i.title)?{title:str(i.title),why:str(i.why),steps:Array.isArray(i.steps)?i.steps.map(str).filter(Boolean).slice(0,4):[],cost:str(i.cost)}:null;
+const cleanSide=v=>({about:str(v?.about),week:str(v?.week),chosen:v?.chosen===true,result:str(v?.result),idea:cleanIdea(v?.idea),past:Array.isArray(v?.past)?v.past.filter(x=>x&&str(x.title)).slice(0,20).map(x=>({title:str(x.title),result:str(x.result)})):[]});
+const cleanLayout=l=>{if(!l||typeof l!=="object"||Array.isArray(l))return null;const out=Object.create(null);for(const[k,v]of Object.entries(l).slice(0,200))if(/^[a-zA-Z0-9_:-]{1,120}$/.test(k)&&v&&[v.x,v.y,v.w].every(Number.isFinite)){const w=Math.min(1,Math.max(.18,v.w));out[k]={x:Math.min(1-w,Math.max(0,v.x)),y:Math.min(200,Math.max(0,v.y)),w,z:Number.isFinite(v.z)?Math.min(10000,Math.max(1,v.z)):1}}return out};
+const cleanMilestones=l=>Array.isArray(l)?l.filter(m=>m&&str(m.text).trim()).slice(0,12).map(m=>({...str(m.id)?{id:str(m.id).slice(0,90)}:{},text:str(m.text).slice(0,160),date:/^\d{4}-\d{2}-\d{2}$/.test(str(m.date))?m.date:"",done:m.done===true})):[];
+const cleanPlannedSteps=l=>Array.isArray(l)?l.filter(s=>s&&str(s.id)&&str(s.text).trim()).slice(0,60).map(s=>({id:str(s.id).slice(0,90),text:str(s.text).slice(0,140),milestoneId:str(s.milestoneId).slice(0,90),why:str(s.why).slice(0,180),date:/^\d{4}-\d{2}-\d{2}$/.test(str(s.date))?s.date:"",doneOn:/^\d{4}-\d{2}-\d{2}$/.test(str(s.doneOn))?s.doneOn:""})):[];
+const cleanAnnual=p=>p&&typeof p==="object"?{started:p.started===true,theme:str(p.theme).slice(0,80),proud:str(p.proud).slice(0,1600),more:str(p.more).slice(0,1600),less:str(p.less).slice(0,1600),ids:[...new Set(Array.isArray(p.ids)?p.ids.filter(x=>typeof x==="string"):[])]}:null;
+function clean(d){if(!d||!Array.isArray(d.goals)||d.goals.length>100||d.goals.some(g=>!g||typeof g!=="object"||Array.isArray(g)))throw new Error("Not a Goal Map backup");return{...(cleanAnnual(d.plan2027)?{plan2027:cleanAnnual(d.plan2027)}:{}),layout:cleanLayout(d.layout),words:typeof d.words==="string"?d.words.slice(0,80):"Look how far I can go.",hidden:str(d.hidden),side:cleanSide(d.side),goals:d.goals.map((g,i)=>({id:/^[a-zA-Z0-9_-]{1,90}$/.test(str(g.id))?g.id:"g"+i+Date.now(),area:Object.hasOwn(AREAS,g.area)?g.area:"Other",title:str(g.title),step:str(g.step),key:str(g.key),stepDay:str(g.stepDay),own:g.own===true,pause:str(g.pause),focus:str(g.focus),word:str(g.word),more:Array.isArray(g.more)?g.more.filter(u=>/^data:image\/(jpeg|png|webp);base64,/.test(str(u))).slice(0,3):[],minutes:[2,10,30].includes(g.minutes)?g.minutes:10,tip:str(g.tip),why:str(g.why),finish:str(g.finish),photo:/^data:image\/(jpeg|png|webp);base64,/.test(str(g.photo))?g.photo:"",done:Array.isArray(g.done)?g.done.filter(x=>x&&typeof x.text==="string").map(x=>({text:x.text,day:str(x.day),note:str(x.note)})):[],draft:str(g.draft),tdraft:str(g.tdraft),milestones:cleanMilestones(g.milestones),...(Array.isArray(g.planSteps)?{planSteps:cleanPlannedSteps(g.planSteps)}:{}),...(str(g.activePlanStep)?{activePlanStep:str(g.activePlanStep).slice(0,90)}:{}),notes:str(g.notes),queue:Array.isArray(g.queue)?g.queue.map(str).filter(Boolean).slice(0,3):[]}))}}
+let state;try{const raw=localStorage.getItem(KEY);state=raw?clean(JSON.parse(raw)):starter()}catch{state=starter()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));$("#saved").textContent="✓ Saved on this device only.";return true}catch{alertBox("This could not be saved. The device storage may be full, so try a smaller picture.");return false}}
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+const dlg=$("#dlg");
+function open(...nodes){delete dlg.dataset.view;dlg.replaceChildren(...nodes.filter(Boolean));if(!dlg.open)dlg.showModal()}
+// While an area is open, closing a sub-screen goes back to that area.
+let sheet=null;
+const close=()=>{if(sheet&&dlg.dataset.view!=="goal")showGoal();else{sheet=null;dlg.close()}};
+dlg.addEventListener("close",()=>{if(!dlg.open)sheet=null});
+const sideBox=el("section",{id:"side"});
+const btn=(text,fn,cls)=>el("button",{type:"button",class:cls,onclick:fn},text);
+function alertBox(t){open(el("p",{},t),btn("OK",close,"primary"))}
+const AI_DISABLED="Disabled. AI connection required.";
+const SERVER_DISABLED="Disabled. Server connection required.";
+let unavailableTimer;
+const unavailableNotice=$("#unavailable-notice");
+function notifyUnavailable(message){
+ const box=unavailableNotice;(dlg.open?dlg:document.body).append(box);box.textContent=message;box.hidden=false;
+ clearTimeout(unavailableTimer);unavailableTimer=setTimeout(()=>box.hidden=true,4000);
+}
+function makeUnavailable(b,message=AI_DISABLED){
+ b.setAttribute("aria-disabled","true");b.setAttribute("title",message);
+ b.classList.add("unavailable");
+ b.addEventListener("click",e=>{e.preventDefault();notifyUnavailable(message)});
+ return b;
+}
+const unavailable=(label,message=AI_DISABLED,cls="")=>makeUnavailable(el("button",{type:"button",class:cls},label),message);
+const AI_PROMPT="Help me turn my ambition into a meaningful and achievable goal. Ask me questions about what I want to achieve, why it matters to me and what resources I have available. Help me define a realistic finish line, meaningful milestones and one small action I can take today.";
+function externalAI(){
+ const prompt=el("textarea",{rows:5,readonly:true,"aria-label":"Copyable goal planning prompt"});prompt.value=AI_PROMPT;
+ const info=el("p",{class:"hint",role:"status"});
+ open(el("h2",{},"Define your goal with AI"),el("p",{},"Copy this general prompt into an AI assistant using your own account. Goal Map never sends your goals, pictures or notes. Add only details you choose to share."),prompt,
+ el("div",{class:"row"},btn("Copy prompt",async()=>{try{await navigator.clipboard.writeText(AI_PROMPT);info.textContent="Copied."}catch{prompt.focus();prompt.select();info.textContent="Copy the selected text."}},"primary"),
+ el("a",{class:"btn",href:"https://gemini.google.com/",target:"_blank",rel:"noopener noreferrer"},"Open Google Gemini")),info,
+ el("div",{class:"row"},btn("Define my goal manually",()=>edit(null)),btn("Close",close)));
+}
+
+function prepare(){
+ let changed=false;
+ for(const g of state.goals)if(g.stepDay!==today()&&!g.own){const c=preset(g);if(c&&!g.step){g.step=c.step;changed=true}}
+ if(changed)save();
+}
+function render(){
+ const now=new Date();$("#year").replaceChildren(...String(now.getMonth()===11?now.getFullYear()+1:now.getFullYear()).split("").map((c,i)=>el("span",{style:`--r:${[-6,4,-3,7][i]}deg`},c)));
+ $("#words").textContent=state.words||"Tap to write your words";
+ prepare();
+ const cuts=[];
+ const tapes=["#2f9c99","#c98a4b","#d98cae"],tilt=[-1.6,1.2,-.7,1.8,-1.1,.6],tall=[190,140,230,165];
+ ordered().forEach(g=>{
+  const pics=photosOf(g),art=`art/${preset(g)?.key||AREA_ART[g.area]}.jpg`;
+  const won=g.done.some(d=>d.day===today());
+  (pics.length?pics:[""]).forEach((src,i)=>{const n=cuts.length;
+   cuts.push(el("button",{type:"button",class:"cut","aria-label":g.title+(won?", done today":""),style:`--r:${tilt[n%6]}deg;--t:${-tilt[(n+2)%6]*2}deg;--g:${tapes[n%3]};--c:${COLORS[g.area]};--h:${tall[n%4]}px`,"data-k":g.id+":"+i,onclick:()=>{if(arranging)return;sheet=g.id;showGoal()}},
+    el("img",{src:src||art,alt:"",onload:()=>place()}),
+    n%2===0?el("span",{class:"tape","aria-hidden":"true"}):null,
+    won&&i===0?el("span",{class:"won","aria-hidden":"true"},"🌟"):null))});
+ });
+ const canvas=$("#top"),below=$("#bottom");
+ $("#board").insertBefore(centre,below);
+ if(state.layout){canvas.className="free";below.replaceChildren();canvas.replaceChildren(...cuts,centre);place()}
+ else{const half=Math.ceil(cuts.length/2);canvas.className="cloud";canvas.style.height="";centre.removeAttribute("style");
+  canvas.replaceChildren(...cuts.slice(0,half));below.replaceChildren(...cuts.slice(half))}
+ mark();
+ // The side hustle lives behind the money pictures. Without a money goal it shows on the front.
+ if(!state.goals.some(g=>g.area==="Money"))$("#extra").replaceChildren(sideBox);else $("#extra").replaceChildren();
+ today_card();side_card();
+ if(document.body.dataset.tab==="plan")annualRender();
+
+}
+const ordered=()=>[...state.goals].sort((a,b)=>Object.keys(AREAS).indexOf(a.area)-Object.keys(AREAS).indexOf(b.area));
+function step_row(g){
+ const did=g.done.find(d=>d.day===today());
+ const name=el("small",{},`${preset(g)?.icon||AREAS[g.area]} ${g.title}`);
+ const row=(text,...kids)=>el("div",{class:"step",style:"--c:"+COLORS[g.area]},el("div",{},name,...text),...kids.filter(Boolean));
+ if(g.pause>today())return row([el("div",{},g.pause===day(1)?"Resting today":"Paused until "+new Date(g.pause+"T12:00").toLocaleDateString(undefined,{day:"numeric",month:"long"}))],
+  el("button",{type:"button","aria-label":"Resume "+g.title,onclick:()=>{g.pause="";save();render()}},"Resume"));
+ if(did)return row([el("div",{},did.text)],el("span",{"aria-label":"Done today"},"✅"));
+ return row([el("div",{},g.step||"No step yet"),annualStepContext(g),g.step&&g.tip?el("span",{class:"tip"},"💡 "+g.tip):null].filter(Boolean),
+  g.step?el("button",{type:"button",class:"primary","aria-label":"Done: "+g.step,onclick:()=>finishStep(g)},"✓"):null,
+  el("button",{type:"button","aria-label":"Change the step for "+g.title,onclick:()=>choose(g)},"✎"),
+  el("button",{type:"button","aria-label":"Pause "+g.title,onclick:()=>pause(g)},"💤"));
+}
+function showGoal(){
+ const g=state.goals.find(x=>x.id===sheet);
+ if(!g){sheet=null;dlg.close();return}
+ const refocus=keepFocus(),top=dlg.dataset.view==="goal"?dlg.scrollTop:0,pics=photosOf(g);
+ const note=el("p",{class:"hint",role:"alert"});
+ const file=el("input",{type:"file",accept:"image/*",multiple:true,id:"add"});
+ file.addEventListener("change",async()=>{
+  for(const f of [...file.files].slice(0,4-photosOf(g).length)){
+   try{const u=await shrink(f),before=JSON.stringify(state),now=state.goals.find(x=>x.id===g.id);
+    if(!now.photo)now.photo=u;else now.more=[...(now.more||[]),u];
+    if(!save()){state=JSON.parse(before);break}
+   }catch{note.textContent="One picture could not be read. Try a JPG or PNG."}
+  }
+  if(sheet===g.id){render()}});
+ const gallery=el("div",{class:"pics"},...pics.map((src,i)=>el("figure",{},el("img",{src,alt:""}),el("button",{type:"button","aria-label":"Remove picture "+(i+1),onclick:()=>{const all=pics.filter((_,j)=>j!==i);g.photo=all[0]||"";g.more=all.slice(1);save();render()}},"✕"))));
+ const sec=(h,t)=>t?el("p",{},el("b",{},h+": "),t):null;
+ open(el("h2",{},`${preset(g)?.icon||AREAS[g.area]} ${g.title}`),gallery,
+  pics.length<4?el("label",{for:"add"},pics.length?"Add another picture":"Add your picture"):null,pics.length<4?file:null,note,
+  step_row(g),g.step&&!(g.pause>today())&&!g.done.some(d=>d.day===today())&&(asksToWrite(g.step)||g.draft)?answer_box(g,"draft",g.step):null,learns(g)?lesson_box(g):null,...plan_block(g),sec("Why it matters",g.why),sec("Done looks like",g.finish),
+  g.notes?el("details",{},el("summary",{},"🔒 Private notes"),el("p",{class:"keep"},g.notes)):null,
+  g.done.length?el("p",{class:"hint"},`Small steps taken: ${g.done.length}`):null,
+  g.done.some(d=>d.note)?el("details",{},el("summary",{},"📝 What I wrote"),...g.done.filter(d=>d.note).slice(0,20).map(d=>el("div",{},el("p",{},el("b",{},d.text)),el("p",{class:"lesson"},d.note)))):null,
+  g.area==="Money"?sideBox:null,
+  el("div",{class:"row"},btn("Edit plan",()=>edit(g)),btn("Back to my map",close,"primary")));
+ dlg.dataset.view="goal";dlg.scrollTop=top;refocus();
+}
+const nice=d=>d?new Date(d+"T12:00").toLocaleDateString([],{day:"numeric",month:"short",year:"numeric"}):"";
+const overdue=g=>(g.milestones||[]).find(m=>!m.done&&m.date&&m.date<today());
+function plan_block(g){
+ const list=g.milestones||[],next=list.find(m=>!m.done),late=overdue(g);
+ return[
+  late?el("p",{class:"due"},`📅 “${late.text}” was planned for ${nice(late.date)}. How did it go?`):null,
+  list.length?el("p",{},el("b",{},next?"Next milestone: ":"All milestones reached 🎉"),next?next.text+(next.date?` (${nice(next.date)})`:""):""):null,
+  list.length?el("details",{},el("summary",{},`All milestones (${list.filter(m=>m.done).length} of ${list.length} done)`),
+   el("ul",{class:"miles"},...list.map(m=>el("li",{},el("label",{class:"check"},el("input",{type:"checkbox",checked:m.done,onchange:()=>{m.done=!m.done;save();render()}}),m.text+(m.date?` · ${nice(m.date)}`:"")))))):null,
+  el("div",{class:"row"},unavailable("Update progress",AI_DISABLED,late?"primary":""),unavailable("✍️ Add my plan"),btn("🗺️ Plan little steps",()=>annualMilestones(g.id)),unavailable("💡 How can I get there?"))].filter(Boolean);
+}
+const field=(id,label,node)=>{node.id=id;return[el("label",{for:id},label),node]};
+// Steps taken and milestones, looking back and ahead over the chosen period.
+const PERIODS={Day:[0,0],Week:[6,7],Month:[30,31],Year:[364,365]};
+function overview(period="Day"){
+ const[back,ahead]=PERIODS[period],from=day(-back),to=day(ahead),now=today();
+ const go=g=>()=>{sheet=g.id;showGoal()};
+ const blocks=state.goals.map(g=>{
+  const lines=[],done=g.done.filter(d=>d.day>=from),paused=g.pause>now;
+  const li=(mark,text,when)=>lines.push(el("li",{},el("span",{"aria-hidden":"true"},mark),el("span",{},text,when?el("small",{}," · "+when):null)));
+  for(const d of done)li("✅",d.text,period==="Day"?"":nice(d.day));
+  if(paused)li("💤","Paused","until "+nice(g.pause));
+  else if(g.step&&!done.some(d=>d.day===now))li("⬜",g.step,"today");
+  for(const t of g.queue||[])if(period!=="Day")li("➡️",t,"next");
+  for(const m of g.milestones||[]){
+   if(m.done)continue;
+   if(m.date&&m.date<now)li("📅",m.text,"was "+nice(m.date));
+   else if(m.date?m.date<=to:period==="Year")li("🚩",m.text,m.date?nice(m.date):"no date yet");
+  }
+  return lines.length?el("section",{},el("button",{type:"button",class:"goalname",onclick:go(g)},`${preset(g)?.icon||AREAS[g.area]} ${g.title}`),el("ul",{class:"over"},...lines)):null;
+ }).filter(Boolean);
+ const count=state.goals.reduce((n,g)=>n+g.done.filter(d=>d.day>=from).length,0);
+ const label={Day:"today",Week:"in the last 7 days",Month:"in the last month",Year:"in the last year"}[period];
+ const coming={Day:"today",Week:"in the next 7 days",Month:"in the next month",Year:"in the next 12 months"}[period];
+ open(el("h2",{},"My overview"),
+  el("div",{class:"tabs",role:"group","aria-label":"Period"},...Object.keys(PERIODS).map(p=>el("button",{type:"button",class:p===period?"primary":"","aria-pressed":String(p===period),onclick:()=>overview(p)},p))),
+  el("p",{class:"hint"},`${count} ${count===1?"step":"steps"} done ${label}. Milestones shown: ${coming}.`),
+  ...(blocks.length?blocks:[el("p",{},"Nothing here yet.")]),
+  el("div",{class:"row"},btn("Back to my map",()=>{sheet=null;dlg.close()},"primary")));
+ dlg.dataset.view="overview";
+}
+// Given by the app, so no input is needed. Light and safe on purpose.
+const JOKES=["I told my to-do list a joke. It didn't laugh, it just got longer.",
+"Why did the scarecrow get promoted? It was outstanding in its field.",
+"I'm reading a book about anti-gravity. It's impossible to put down.",
+"Why don't eggs tell jokes? They'd crack each other up.",
+"Parallel lines have so much in common. Shame they'll never meet.",
+"Why did the bicycle fall over? It was two tired.",
+"I used to hate facial hair, but then it grew on me.",
+"What do you call a bear with no teeth? A gummy bear.",
+"Why did the math book look sad? It had too many problems.",
+"I would tell you a construction joke, but I'm still working on it.",
+"What do clouds wear under their shorts? Thunderpants.",
+"Why can't your nose be 12 inches long? Then it would be a foot.",
+"My houseplant and I have a deal: I forget, it forgives. Mostly.",
+"Why did the computer go to the doctor? It had a virus. And drama.",
+"What did one wall say to the other? I'll meet you at the corner.",
+"I started a band called 999 Megabytes. We still haven't got a gig.",
+"Why do bees have sticky hair? They use honeycombs.",
+"What did the ocean say to the beach? Nothing, it just waved.",
+"I asked the librarian for a book on patience. She said: you'll have to wait.",
+"Why was the broom late? It swept in.",
+"Monday called. I let it go to voicemail.",
+"What's orange and sounds like a parrot? A carrot.",
+"I'm on a seafood diet for jokes: I see one, I share it.",
+"Why did the coffee file a report? It got mugged.",
+"Socks in a washing machine go in as a couple and come out single.",
+"What do you call a sleeping dinosaur? A dino-snore.",
+"Autocorrect and I have been through a lot. Mostly ducks.",
+"Why did the picture go to jail? It was framed.",
+"A goal walked into a calendar and got a date.",
+"Why don't mountains get cold? They wear snow caps.",
+"I tried to organise a hide and seek contest, but good players are hard to find."];
+const dayNo=()=>Math.floor(new Date(today()+"T12:00").getTime()/864e5);
+let extraJoke=0;
+const awake=()=>state.goals.filter(g=>!(g.pause>today()));
+// The app picks a goal locally.
+function guide_box(){
+ const list=awake(),finished=x=>x.done.some(d=>d.day===today());
+ const focus=list.find(x=>x.activePlanStep&&!finished(x))||list[dayNo()%(list.length||1)];
+ // Once the focus goal has something done, the guide moves on by itself.
+ const moved=!!focus&&finished(focus),g=moved?list.find(x=>!finished(x)):focus,pupil=list.find(learns);
+ const wins=state.goals.flatMap(x=>x.done.filter(d=>d.day===today()).map(d=>d.text));
+ const message=!g?(wins.length?"That's all for today. Enjoy the rest of it 🌟":""):moved?`Nice, that one is done. Next, if you like: “${g.title}”.`:`Today, give a little attention to “${g.title}”. Small is enough.`;
+ return el("div",{class:"guide"},el("h3",{},"🧭 Your guide for today"),
+  ...wins.slice(0,4).map(t=>el("p",{class:"win"},"✅ "+t)),
+  message?el("p",{},message):null,
+  g?.step?el("p",{},el("b",{},`👉 ${g.step}`)):null,
+  annualStepContext(g),
+  g?.step&&(asksToWrite(g.step)||g.draft)?answer_box(g,"draft",g.step):null,
+  g?el("div",{class:"row"},g.step?btn("✓ Done",()=>finishStep(g),"primary"):null,btn("Open goal",()=>{sheet=g.id;showGoal()})):null,
+  pupil?el("div",{class:"row"},unavailable("📖 Today's lesson")):null,
+  el("p",{class:"joke"},"😄 "+JOKES[(dayNo()+extraJoke)%JOKES.length]),
+  el("div",{class:"row"},btn("Another one",()=>{extraJoke++;today_card()})));
+}
+// Learning goals get the knowledge handed to them, one short lesson a day.
+const learns=g=>g.key==="invest"||g.area==="Joy & learning"||/\b(learn|study|course|language)|naucz|leren/i.test(g.title);
+function lesson_box(g){
+ return el("div",{class:"lessonbox"},el("h3",{},"📖 Today's lesson"),
+ el("p",{class:"hint"},"Lessons and the interactive companion are unavailable in this edition."),
+ el("div",{class:"row"},unavailable("Teach me the next one"),unavailable("🌱 Explore together")),
+ el("p",{class:"hint"},"You can still write your own notes and take small steps."));
+}
+
+// Room to answer right where the app asks for a list or a few words.
+const asksToWrite=t=>/\b(list|write|note|jot|name|describe|draft|rewrite|choose|pick|think of|post)\b|napisz|wypisz|zapisz|schrijf|noteer/i.test(t||"");
+function answer_box(g,field,label){
+ const t=el("textarea",{rows:6,maxlength:3000,class:"answer","data-a":g.id+":"+field,"aria-label":label,placeholder:"Write it here. It saves as you type and stays on this device."});
+ t.value=g[field]||"";
+ t.addEventListener("input",()=>{g[field]=t.value;for(const o of document.querySelectorAll("textarea.answer"))if(o!==t&&o.dataset.a===t.dataset.a)o.value=t.value;clearTimeout(typing);typing=setTimeout(()=>{typing=0;save()},600)});
+ t.addEventListener("blur",flush);
+ return t;
+}
+// A redraw must not close the keyboard while someone is writing.
+function keepFocus(){
+ const a=document.activeElement;if(!a?.classList?.contains("answer"))return()=>{};
+ const id=a.dataset.a,from=a.selectionStart,to=a.selectionEnd,where=a.closest("dialog")?dlg:$("#nudge");
+ return()=>{const t=[...where.querySelectorAll("textarea.answer")].find(x=>x.dataset.a===id);if(t){t.focus({preventScroll:true});t.setSelectionRange(from,to)}};
+}
+let typing=0;
+const flush=()=>{if(typing){clearTimeout(typing);typing=0;save()}};
+addEventListener("pagehide",flush);document.addEventListener("visibilitychange",()=>{if(document.hidden)flush()});
+function today_card(){
+ const box=$("#nudge"),refocus=keepFocus();
+ if(!state.goals.length){box.replaceChildren(el("p",{},"Start by choosing what you want more of."),btn("Choose my goals",()=>pick(),"primary"));return}
+ const doneToday=state.goals.filter(g=>g.done.some(d=>d.day===today())).length,total=state.goals.filter(g=>!(g.pause>today())).length;
+ const stars=state.goals.reduce((n,g)=>n+g.done.filter(d=>d.day>=monday()).length,0);
+ box.replaceChildren(...[guide_box(),el("p",{},el("b",{},doneToday?"Nice. One step counts ✨":"Your progress today")),
+  el("p",{class:"hint"},`${doneToday} done today · ⭐ ${stars} this week`),
+  ...state.goals.filter(overdue).map(g=>btn(`📅 Time for an update: ${g.title}`,()=>{sheet=g.id;showGoal()})),
+  el("div",{class:"bar","aria-hidden":"true"},el("i",{style:`width:${total?Math.min(100,100*doneToday/total):0}%`})),
+  el("div",{class:"row"},btn("📋 My overview",()=>overview(),"primary")),
+  el("div",{class:"row"},unavailable("Turn on AI suggestions"))].filter(Boolean));
+ if(sheet&&dlg.open&&dlg.dataset.view==="goal")showGoal();
+ refocus();
+}
+const monday=()=>{const d=new Date();return day(-((d.getDay()+6)%7))};
+function setStep(g,text,tip,own){if(g.step!==text)delete g.activePlanStep;g.step=text.slice(0,140);g.tip=tip||"";g.stepDay=today();g.own=own;save();render()}
+function choose(g){
+ const own=el("input",{value:g.step,maxlength:140,id:"own"}),list=el("div",{class:"ideas",role:"status"});
+ const focus=el("input",{value:g.focus,maxlength:140,id:"focus",placeholder:g.key==="invest"?"e.g. index funds, explained simply":"e.g. something outdoors"});
+ const mins=el("select",{id:"mins"},...[2,10,30].map(m=>el("option",{value:m,selected:m===g.minutes},m+" minutes")));
+ const keep=()=>{g.focus=focus.value.trim();g.minutes=+mins.value;save()};
+ const more=unavailable("Show me 3 ideas");
+ open(el("h2",{},`${AREAS[g.area]} ${g.title}`),el("label",{for:"own"},"Today's step (write your own)"),own,
+  el("label",{for:"focus"},"What should ideas focus on?"),focus,el("label",{for:"mins"},"Time I have"),mins,
+  el("div",{class:"row"},more),list,
+  el("div",{class:"row"},btn("Save",()=>{keep();const t=own.value.trim();if(t!==g.step)setStep(g,t,"",t!=="");else render();close()},"primary"),btn("Cancel",close)));
+}
+function cheer(){const bits=["🎉","✨","⭐","💜","🌸"];for(let i=0;i<18;i++){const c=el("span",{class:"confetti","aria-hidden":"true",style:`left:${Math.random()*95}vw;animation-delay:${Math.random()*.4}s`},bits[i%5]);(dlg.open?dlg:document.body).append(c);setTimeout(()=>c.remove(),2200)}}
+function side_card(){
+ const box=sideBox,v=state.side;box.hidden=!state.goals.length;
+ const idea=v.week===monday()?v.idea:null;
+ const about=()=>{const t=el("textarea",{rows:3,maxlength:300,id:"about",placeholder:"What you enjoy and are good at, and hours free at the weekend"});t.value=v.about;
+  open(el("h2",{},"About your weekend"),el("label",{for:"about"},"So the ideas fit you"),t,el("div",{class:"row"},btn("Save",()=>{v.about=t.value.trim();save();close()},"primary"),btn("Cancel",close)))};
+ const tried_=()=>{const done=r=>()=>{v.result=r;v.past.unshift({title:idea.title,result:r});v.past=v.past.slice(0,20);save();close();side_card();cheer()};
+  open(el("h2",{},"How did it go?"),el("div",{class:"row"},btn("Loved it",done("loved it"),"primary"),btn("It was okay",done("okay")),btn("Not for me",done("not for me")),btn("Cancel",close)))};
+ box.replaceChildren(...[el("h2",{},"🚀 This weekend's side hustle"),
+  ...(idea?[el("p",{},el("b",{},idea.title)),el("p",{},idea.why),el("ol",{},...idea.steps.map(x=>el("li",{},x))),idea.cost?el("p",{class:"hint"},"Cost to try: "+idea.cost):null,
+    v.result?el("p",{},`Tried: ${v.result}. A new idea comes next week.`):v.chosen?el("p",{},"You're trying this one. Have fun! 🙌"):null]
+   :[el("p",{},"Write your own small weekend idea.")]),
+  el("div",{class:"row"},
+   idea&&!v.chosen&&!v.result?btn("I'll try it",()=>{v.chosen=true;save();side_card();cheer()},"primary"):null,
+   idea&&v.chosen&&!v.result?btn("I tried it",tried_,"primary"):null,
+   !v.result?unavailable(idea?"Another idea":"Give me an idea"):null,
+   btn("Write my own idea",()=>manualSide()),
+   btn("About me",about))].filter(Boolean));
+}
+function manualSide(){
+ const v=state.side,title=el("input",{maxlength:80}),why=el("textarea",{rows:3,maxlength:400}),steps=el("textarea",{rows:3,maxlength:600,placeholder:"One step per line"}),note=el("p",{class:"hint",role:"status"});
+ open(el("h2",{},"My weekend idea"),...field("side-title","Idea",title),...field("side-why","Why try it?",why),...field("side-steps","Small steps",steps),note,
+ el("div",{class:"row"},btn("Save idea",()=>{if(!title.value.trim()){note.textContent="Give your idea a name.";return}
+ v.idea={title:title.value.trim(),why:why.value.trim(),steps:steps.value.split(/\n/).map(x=>x.trim()).filter(Boolean).slice(0,4),cost:""};v.week=monday();v.chosen=false;v.result="";save();render();close()},"primary"),btn("Cancel",close)));
+}
+const day=n=>{const d=new Date();d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+function pause(g){
+ const set=n=>()=>{g.pause=day(n);save();render();close()};
+ open(el("h2",{},"Pause this goal"),el("p",{},g.title),el("div",{class:"row"},btn("Not today",set(1),"primary"),btn("1 week",set(7)),btn("2 weeks",set(14)),btn("Cancel",close)));
+}
+function finishStep(g){
+ const linked=g.activePlanStep&&g.planSteps?.find(s=>s.id===g.activePlanStep&&s.text===g.step&&!s.doneOn);if(linked)linked.doneOn=today();delete g.activePlanStep;
+ g.done.unshift({text:g.step,day:today(),note:(g.draft||"").trim()});g.draft="";g.step="";g.tip="";g.own=false;
+ if(g.queue?.length){g.step=g.queue.shift();g.own=true;g.stepDay=today()}
+ save();render();cheer();
+}
+function shrink(file){return new Promise((ok,no)=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{const s=Math.min(1,700/Math.max(img.width,img.height)),c=el("canvas",{width:Math.round(img.width*s),height:Math.round(img.height*s)});c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);ok(c.toDataURL("image/jpeg",.78))};img.onerror=()=>{URL.revokeObjectURL(url);no()};img.src=url})}
+function edit(g,inArea){
+ const d=g?{...g}:{area:inArea||"Health",title:"",why:"",finish:"",step:"",photo:""};
+ const f=(label,node)=>{node.id="f-"+label.replace(/\W+/g,"");return[el("label",{for:node.id},label),node]};
+ const area=el("select",{},...Object.keys(AREAS).map(a=>el("option",{selected:a===d.area},a)));
+ const title=el("input",{value:d.title,maxlength:80,placeholder:"Be concrete"});
+ const why=el("textarea",{rows:2});why.value=d.why;
+ const fin=el("textarea",{rows:2,placeholder:"What will you see when it is true?"});fin.value=d.finish;
+ const step=el("input",{value:d.step,maxlength:140,placeholder:"Something that takes 10 minutes"});
+ const notes=el("textarea",{rows:3,maxlength:4000,placeholder:"Only for you"});notes.value=d.notes||"";
+ const file=el("input",{type:"file",accept:"image/*"});let pending=Promise.resolve();
+ file.addEventListener("change",()=>{if(file.files[0])pending=shrink(file.files[0]).then(u=>{d.photo=u},()=>{file.value="";note.textContent="That picture could not be read. Try a JPG or PNG."})});
+ const note=el("p",{class:"hint",role:"alert"});
+ open(el("h2",{},g?"Edit goal":"New goal"),...f("Area",area),...f("Goal",title),...f("Picture",file),...f("Why it matters",why),...f("Done looks like",fin),...f("Next small step",step),...f("Private notes",notes),note,
+  el("div",{class:"row"},btn("Save",async()=>{await pending;if(!title.value.trim()){note.textContent="Give the goal a name first.";return}
+    const v={area:area.value,title:title.value.trim(),why:why.value.trim(),finish:fin.value.trim(),notes:notes.value.trim(),step:step.value.trim(),tip:step.value.trim()===(g?g.step:"")?g?.tip||"":"",photo:d.photo,own:step.value.trim()!==""&&(step.value.trim()!==(g?g.step:"")||!!g?.own),stepDay:today()};
+    const before=JSON.stringify(state);
+    if(g)Object.assign(g,v);else state.goals.push({id:"g"+Date.now(),done:[],focus:"",minutes:10,...v});
+    if(save()){render();close()}else state=JSON.parse(before),render()},"primary"),
+   btn("Cancel",close),
+   g?btn("Delete",()=>open(el("p",{},`Delete “${g.title}”? This cannot be undone.`),el("div",{class:"row"},btn("Delete",()=>{state.goals=state.goals.filter(x=>x.id!==g.id);sheet=null;save();render();close()},"danger"),btn("Keep it",close))),"danger"):null));
+}
+function editWords(){const i=el("input",{value:state.words,maxlength:80});open(el("h2",{},"Your words"),i,el("div",{class:"row"},btn("Save",()=>{state.words=i.value.trim();save();render();close()},"primary"),btn("Cancel",close)))}
+// Arrange mode: positions and sizes are kept as fractions of the board width, so they fit any screen.
+const centre=$("#centre");centre.dataset.k="centre";
+let arranging=false,picked="",drag=null;
+const items=()=>[...document.querySelectorAll("#board [data-k]")];
+function place(){
+ const canvas=$("#top");if(!state.layout||!canvas.classList.contains("free"))return;
+ const W=canvas.clientWidth;if(!W)return;
+ let bottom=0,fresh=[];
+ const put=(n,p)=>{Object.assign(n.style,{left:p.x*100+"%",top:p.y*W+"px",width:p.w*100+"%",zIndex:p.z});bottom=Math.max(bottom,p.y*W+n.offsetHeight)};
+ for(const n of canvas.children){const p=state.layout[n.dataset.k];p?put(n,p):fresh.push(n)}
+ // New pictures go underneath the ones already arranged.
+ fresh.forEach((n,i)=>{const p=state.layout[n.dataset.k]={x:i%2?.52:.01,y:(bottom+8)/W,w:.47,z:1};put(n,p);if(i%2===0&&i<fresh.length-1)bottom-=n.offsetHeight+8});
+ canvas.style.height=bottom+12+"px";
+}
+function snapshot(){
+ const canvas=$("#top"),box=canvas.getBoundingClientRect(),W=canvas.clientWidth,layout={};
+ for(const n of items()){const r=n.getBoundingClientRect(),w=n.offsetWidth,h=n.offsetHeight;
+  layout[n.dataset.k]={x:(r.left+r.width/2-w/2-box.left)/W,y:(r.top+r.height/2-h/2-box.top)/W,w:w/W,z:1}}
+ return layout;
+}
+function mark(){
+ document.querySelectorAll(".grip").forEach(n=>n.remove());
+ for(const n of items()){const on=arranging&&n.dataset.k===picked;n.classList.toggle("sel",on);if(on)n.append(el("span",{class:"grip","aria-hidden":"true"},"⤡"))}
+}
+const topZ=()=>Math.max(1,...Object.values(state.layout).map(p=>p.z));
+function resize(k,w){const p=state.layout[k];p.w=Math.min(1,Math.max(.18,w));p.x=Math.min(p.x,1-p.w);place()}
+function arrange(on){
+ arranging=on;picked="";
+ if(on&&!state.layout){state.layout=snapshot();save();render()}
+ document.body.classList.toggle("arranging",on);
+ const bar=$("#tools");bar.hidden=!on;
+ const step=f=>()=>{if(!state.layout?.[picked]){hint.textContent="Tap a picture first.";return}resize(picked,state.layout[picked].w*f);save()};
+ const hint=el("p",{class:"hint",role:"status",style:"width:100%;text-align:center;margin:0"},"Drag to move. Tap a picture to resize it.");
+ bar.replaceChildren(...on?[hint,btn("− Smaller",step(1/1.18)),btn("+ Bigger",step(1.18)),btn("Tidy up",()=>{state.layout=null;save();render();state.layout=snapshot();save();render()}),btn("Done",()=>arrange(false),"primary")]:[]);
+ mark();
+}
+const board=$("#board");
+board.addEventListener("pointerdown",e=>{
+ const n=e.target.closest("[data-k]");if(!arranging||!n||!e.isPrimary)return;
+ e.preventDefault();picked=n.dataset.k;const p=state.layout[picked];if(!p)return;
+ const size=!!e.target.closest(".grip");if(!size)p.z=topZ()+1;
+ drag={k:picked,size,x:e.clientX,y:e.clientY+scrollY,from:{...p},W:$("#top").clientWidth};
+ mark();place();board.setPointerCapture(e.pointerId);
+});
+board.addEventListener("pointermove",e=>{
+ if(!drag)return;const p=state.layout[drag.k],dx=(e.clientX-drag.x)/drag.W,dy=(e.clientY+scrollY-drag.y)/drag.W;
+ if(drag.size)resize(drag.k,drag.from.w+dx);
+ else{p.x=Math.min(1-p.w,Math.max(0,drag.from.x+dx));p.y=Math.max(0,drag.from.y+dy);place();
+  if(e.clientY>innerHeight-170)scrollBy(0,12);else if(e.clientY<60)scrollBy(0,-12)}
+});
+const drop=()=>{if(drag){drag=null;save()}};
+board.addEventListener("pointerup",drop);board.addEventListener("pointercancel",drop);
+addEventListener("resize",place);
+$("#arrange").addEventListener("click",()=>arrange(!arranging));
+centre.addEventListener("click",()=>{if(!arranging)editWords()});
+$("#centre").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();editWords()}});
+const framed=window.self!==window.top;
+function download(name,type,text){const a=el("a",{href:URL.createObjectURL(new Blob([text],{type})),download:name});document.body.append(a);a.click();a.remove()}
+function calendarReminder(){
+ const time=el("input",{type:"time",value:"09:00",id:"rt"});
+ const stamp=()=>today().replace(/-/g,"")+"T"+(time.value||"09:00").replace(":","")+"00";
+ const link=el("a",{class:"btn",target:"_blank",rel:"noopener noreferrer"},"Add to Google Calendar");
+ const upd=()=>link.href="https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent("A quiet minute with my goal map")+"&dates="+stamp()+"/"+stamp()+"&recur="+encodeURIComponent("RRULE:FREQ=DAILY");
+ time.addEventListener("input",upd);upd();
+ open(el("h2",{},"One gentle reminder a day"),el("label",{for:"rt"},"Time"),time,el("p",{class:"hint"},"It goes into your calendar, so your phone reminds you. Delete the event to stop."),
+  el("div",{class:"row"},link,framed?null:btn("Other calendar",()=>download("goal-map-reminder.ics","text/calendar",["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Goal Map//EN","BEGIN:VEVENT","UID:goalmap-daily@local","DTSTAMP:"+new Date().toISOString().replace(/[-:]|\.\d+/g,""),"DTSTART:"+stamp(),"DURATION:PT5M","RRULE:FREQ=DAILY","SUMMARY:A quiet minute with my goal map","BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:Goal map","TRIGGER:PT0M","END:VALARM","END:VEVENT","END:VCALENDAR",""].join("\r\n"))),btn("Close",close)));
+}
+$("#remind").addEventListener("click",()=>{
+ open(el("h2",{},"Morning nudge"),el("p",{class:"hint"},"Automatic push reminders are unavailable. A local calendar reminder works without an app server."),
+ el("div",{class:"row"},unavailable("Turn on",SERVER_DISABLED,"primary"),unavailable("Send a test",SERVER_DISABLED),btn("Calendar instead",calendarReminder),btn("Close",close)));
+});
+$("#backup").addEventListener("click",()=>{
+ const box=el("textarea",{rows:4,placeholder:"Paste a backup here to restore it","aria-label":"Backup text"}),note=el("p",{class:"hint",role:"status"});
+ const file=el("input",{type:"file",accept:".json,application/json,text/plain",id:"backup-file"});
+ file.addEventListener("change",async()=>{const f=file.files[0];if(!f)return;if(f.size>10000000){note.textContent="Choose a backup smaller than 10 MB.";return}try{box.value=await f.text();note.textContent="Backup loaded for review. Tap Restore to review and replace."}catch{note.textContent="Could not read the backup."}});
+
+ open(el("h2",{},"Backup"),el("p",{class:"hint"},"Keep a copy, or move your map to another device. Backups may contain personal information; store them carefully."),...field("backup-file","Choose a backup file (optional)",file),box,note,
+  el("div",{class:"row"},btn("Copy my map",async()=>{const t=JSON.stringify(state);try{await navigator.clipboard.writeText(t);note.textContent="Copied."}catch{box.value=t;box.select();note.textContent="Copy the text above."}},"primary"),
+   framed?null:btn("Download",()=>download("goal-map-backup.json","application/json",JSON.stringify(state))),
+   btn("Restore",()=>{let next;try{next=clean(JSON.parse(box.value))}catch{note.textContent="That is not a Goal Map backup.";return}
+     open(el("p",{},`Replace your map with this backup (${next.goals.length} goals)?`),el("div",{class:"row"},btn("Replace",()=>{const old=state;state=next;if(save())close();else state=old;render()},"danger"),btn("Cancel",close)))}),
+   btn("Close",close)));
+});
+// A tap adds or removes a goal straight away, so nothing depends on finding a button further down.
+function pick(inArea){
+ const only=typeof inArea==="string"?inArea:"";
+ const note=el("p",{class:"hint",role:"status"});
+ const grid=el("div",{id:"picks"},...COMMON.filter(c=>!only||c.area===only).map(c=>{
+  const mine=()=>state.goals.find(g=>g.key===c.key);
+  const mark=el("em",{},"");
+  const b=el("button",{type:"button",onclick:()=>{
+   const before=JSON.stringify(state),g=mine();
+   if(!g)state.goals.push({id:"g-"+c.key,key:c.key,area:c.area,title:c.title,step:c.step,why:"",finish:"",photo:"",done:[],own:false,stepDay:"",focus:"",minutes:10,tip:""});
+   else if(g.done.length||photosOf(g).length||g.why||g.finish||g.notes||g.draft||g.tdraft||g.milestones?.length||g.planSteps?.length){note.textContent=`“${c.title}” is on your map and has your notes or history. To remove it, open the goal and tap Edit, then Delete.`;return}
+   else state.goals=state.goals.filter(x=>x!==g);
+   if(!save())state=JSON.parse(before);else{note.textContent=mine()?`Added “${c.title}” to ${c.area}.`:`Removed “${c.title}”.`}
+   paint();render()}},el("span",{"aria-hidden":"true"},c.icon),c.title,mark);
+  const paint=()=>{const on=!!mine();b.setAttribute("aria-pressed",String(on));mark.textContent=on?"✓ On your map":""};
+  paint();return b}));
+ open(el("h2",{},only?`Add to ${only}`:"What do you want more of?"),el("p",{class:"hint"},"Tap to add. Tap again to remove."),
+  el("div",{class:"row"},unavailable("✍️ Paste or speak my plan",AI_DISABLED,"primary"),btn("Write my own",()=>edit(null,only||undefined)),btn("Define with Google AI",externalAI)),grid,
+  el("div",{class:"sticky"},note,el("div",{class:"row"},btn("Done",close,"primary"))));
+}
+// The 2027 journey reuses the map's goals and milestones, without replacing them.
+const emptyAnnual=()=>({started:false,theme:"",proud:"",more:"",less:"",ids:[]});
+function annualData(){return cleanAnnual(state.plan2027)||emptyAnnual()}
+function annualGoals(){const p=annualData();return ordered().filter(g=>p.ids.includes(g.id))}
+function annualSave(plan,change=()=>{}){
+ const before=JSON.stringify(state);
+ change();state.plan2027=cleanAnnual(plan);
+ if(!save()){state=JSON.parse(before);return false}
+ render();return true;
+}
+const annualHeading=(title,sub)=>el("div",{class:"annual-intro"},el("p",{class:"annual-kicker"},"YOUR YEAR • 2027"),el("h2",{},title),el("p",{},sub));
+function annualRender(){
+ const box=$("#annual");
+ const p=annualData(),gs=annualGoals(),all=gs.flatMap(g=>(g.milestones||[]).map(m=>({g,m})));
+ const done=all.filter(x=>x.m.done).length;
+ const count=gs.length;
+ const progress=all.length?Math.round(done/all.length*100):0;
+ const planned=gs.flatMap(g=>(g.planSteps||[]).map(s=>({g,s}))),small=planned.map(x=>x.s),smallDone=small.filter(x=>x.doneOn).length;
+ const period=date=>date&&date.startsWith("2027-")?Math.min(3,Math.max(0,Math.floor((Number(date.slice(5,7))-1)/3))):4;
+ const labels=["January – March","April – June","July – September","October – December","Someday / outside 2027"];
+ const quarters=labels.map((label,i)=>{
+  const items=all.filter(x=>period(x.m.date)===i).sort((a,b)=>(a.m.date||"9999").localeCompare(b.m.date||"9999"));
+  const actions=planned.filter(x=>period(x.s.date)===i).sort((a,b)=>(a.s.date||"9999").localeCompare(b.s.date||"9999"));
+  if(!items.length&&!actions.length&&i===4)return null;
+  const entries=items.map(({g,m})=>{
+   const check=el("input",{type:"checkbox",checked:m.done,onchange:()=>{
+    const before=m.done;m.done=!m.done;if(save())render();else m.done=before;
+   }});
+   const label=el("label",{class:"check"},check,el("span",{},m.text,el("small",{},g.title+(m.date?" · "+nice(m.date):""))));
+   return el("li",{class:"annual-mile"},label);
+  });
+  return el("section",{class:"annual-quarter"},el("h3",{},i<4?"Q"+(i+1)+" · "+label:label),
+   entries.length?el("ul",{class:"miles"},...entries):null,actions.length?el("div",{},el("small",{},"Planned little steps"),el("ul",{class:"miles"},...actions.map(({g,s})=>el("li",{class:"annual-mile"},s.doneOn?"✓ ":"○ ",s.text,el("small",{},g.title+(s.date?" · "+nice(s.date):"")))))):null,(!entries.length&&!actions.length)?el("p",{class:"hint"},"Room for what matters."):null);
+ });
+ box.replaceChildren(...[
+  annualHeading(p.started?"Your 2027 plan":"Make 2027 yours",p.theme?"Your intention: "+p.theme:"A little reflection, a few meaningful goals, and gentle steps forward."),
+  el("div",{class:"row"},btn(p.started?"Revisit my reflections":"Start my 2027 journey",annualReflect,"primary"),btn("Choose existing goals",annualChoose),btn("+ New goal",annualNewGoal),btn("Import 2027 plan",annualImport)),
+  !p.started?el("p",{class:"hint"},"Your current board stays as it is. Pick the goals you want to focus on this year; you can always change your mind."):null,
+  p.started?el("section",{class:"annual-panel"},el("h3",{},"My compass"),p.proud?el("p",{},el("b",{},"What I’m proud of: "),p.proud):null,p.more?el("p",{},el("b",{},"More of: "),p.more):null,p.less?el("p",{},el("b",{},"Less of: "),p.less):null,!p.proud&&!p.more&&!p.less?el("p",{class:"hint"},"Your reflections are optional. Goals are not a test."):null):null,
+  el("section",{class:"annual-panel"},el("h3",{},"Goals I'm taking into 2027"),
+   el("div",{class:"annual-summary"},el("span",{},el("b",{},String(count))," goals"),el("span",{},el("b",{},done+" / "+all.length)," milestones"),el("span",{},el("b",{},smallDone+" / "+small.length)," little steps")),
+   all.length?el("div",{class:"bar",role:"progressbar","aria-label":"Milestones completed","aria-valuenow":progress,"aria-valuemin":0,"aria-valuemax":100},el("i",{style:"width:"+progress+"%"})):null,
+   count?el("div",{class:"annual-goals"},...gs.map(g=>{
+    const ms=g.milestones||[],n=ms.filter(m=>m.done).length;
+    return el("article",{class:"annual-goal",style:"--goal-color:"+COLORS[g.area]},el("p",{class:"annual-area"},AREAS[g.area]+" "+g.area),
+     el("h4",{},g.title),g.why?el("p",{class:"hint"},g.why):null,g.finish?el("p",{},el("b",{},"Looks like: "),g.finish):null,
+     g.step?el("p",{class:"hint"},"Next small step: "+g.step):null,
+     el("small",{},ms.length?n+" of "+ms.length+" milestones reached":"No milestones yet"),
+     annualPath(g),
+     el("div",{class:"row"},btn("Open goal",()=>{sheet=g.id;showGoal()}),btn("Plan milestones & steps",()=>annualMilestones(g.id))));
+   })):el("p",{class:"hint"},"No goals chosen for 2027 yet. Start with one that genuinely matters.")),
+  el("section",{class:"annual-panel"},el("h3",{},"My year at a glance"),el("p",{class:"hint"},"Dates are guides, not deadlines. Move them anytime."),el("div",{class:"annual-quarters"},...quarters)),
+  el("p",{class:"hint"},"The 2027 plan uses your existing board and normal backup. Reflections stay in this browser.")
+ ].filter(Boolean));
+}
+function annualReflect(){
+ sheet=null;const p=annualData();
+ const theme=el("input",{id:"a-theme",maxlength:80,placeholder:"A word or phrase to return to",value:p.theme});
+ const fieldText=(id,label,placeholder,value)=>{
+  const t=el("textarea",{id,rows:3,maxlength:1600,placeholder});t.value=value;return [el("label",{for:id},label),t];
+ };
+ const [l1,t1]=fieldText("a-proud","What am I proud of from 2026?","Even little things count.",p.proud);
+ const [l2,t2]=fieldText("a-more","What would I like more of in 2027?","Time, feelings, skills, experiences…",p.more);
+ const [l3,t3]=fieldText("a-less","What would I like to leave behind or do less of?","No need to explain everything.",p.less);
+ const commit=next=>{
+  const v={...p,started:true,theme:theme.value.trim(),proud:t1.value.trim(),more:t2.value.trim(),less:t3.value.trim()};
+  if(annualSave(v)){if(next)annualChoose(true);else close()}
+ };
+ open(el("p",{class:"annual-kicker"},"STEP 1 OF 3 • REFLECT"),el("h2",{},"Imagine your year"),el("p",{class:"hint"},"Answer any of these, or skip. This is your year, not a checklist."),
+  l1,t1,l2,t2,l3,t3,el("label",{for:"a-theme"},"My intention for 2027"),theme,
+  el("div",{class:"row"},btn("Next: choose goals",()=>commit(true),"primary"),btn("Save & return",()=>commit(false)),btn("Cancel",close)));
+}
+function annualChoose(journey=false){
+ sheet=null;const p=annualData(),chosen=new Set(p.ids);
+ const opts=ordered().map(g=>{
+  const input=el("input",{type:"checkbox",checked:chosen.has(g.id),onchange:()=>input.checked?chosen.add(g.id):chosen.delete(g.id)});
+  return el("label",{class:"check annual-choice"},input,el("span",{},el("b",{},g.title),el("small",{},AREAS[g.area]+" "+g.area)));
+ });
+ const commit=next=>{if(annualSave({...p,started:true,ids:[...chosen]})){if(next)annualNewGoal(true);else close()}};
+ open(el("p",{class:"annual-kicker"},journey?"STEP 2 OF 3 • CHOOSE":"CHOOSE YOUR FOCUS"),
+  el("h2",{},"What will you carry forward?"),el("p",{class:"hint"},"Choose a few existing goals for 2027. Unticking only removes them from this yearly view, not from the board."),
+  opts.length?el("div",{class:"annual-choices"},...opts):el("p",{},"Your map has no goals yet. Let's create one that feels right."),
+  el("div",{class:"row"},btn("Next: make a new goal",()=>commit(true),"primary"),btn("Save chosen goals",()=>commit(false)),btn("Cancel",close)));
+}
+function annualMilestoneEditor(current=[]){
+ const rows=el("div",{class:"miles"}),hint=el("p",{class:"hint",role:"status"});
+ const add=m=>{
+  if(rows.children.length>=12){hint.textContent="A goal can have up to 12 milestones.";return}
+  const name=el("input",{type:"text",maxlength:160,value:str(m.text),placeholder:"What shows progress?","aria-label":"Milestone name"});
+  const date=el("input",{type:"date",value:str(m.date),"aria-label":"Milestone date"});
+  const check=el("input",{type:"checkbox",checked:m.done===true,"aria-label":"Milestone reached"});
+  const r=el("div",{class:"annual-milestone-edit","data-mid":str(m.id)||annualId("m")},name,el("label",{class:"check"},check,"Reached"),date,el("button",{type:"button","aria-label":"Remove milestone",onclick:()=>r.remove()},"Remove"));
+  rows.append(r);hint.textContent="";
+ };
+ current.forEach(add);
+ return {nodes:[rows,btn("+ Add milestone",()=>add({})),hint],read:()=>cleanMilestones([...rows.children].map(r=>{const [name,check,date]=r.querySelectorAll("input");return{id:r.dataset.mid,text:name.value.trim(),date:date.value,done:check.checked}}))};
+}
+function annualNewGoal(journey=false){
+ sheet=null;const p=annualData(),note=el("p",{class:"hint",role:"alert"});
+ const area=el("select",{id:"a-area"},...Object.keys(AREAS).map(a=>el("option",{},a)));
+ const title=el("input",{id:"a-title",maxlength:80,placeholder:"What do I want to make possible?"});
+ const why=el("textarea",{id:"a-why",rows:2,maxlength:1600,placeholder:"Why does it matter to me?"});
+ const fin=el("textarea",{id:"a-fin",rows:2,maxlength:1600,placeholder:"How will I know I've got there?"});
+ const step=el("input",{id:"a-step",maxlength:140,placeholder:"One thing I could do in 10 minutes"});
+ const ms=annualMilestoneEditor([]);
+ const commit=again=>{
+  if(!title.value.trim()){note.textContent="Give your goal a name first.";title.focus();return}
+  const id="g"+Date.now()+"-"+Math.random().toString(36).slice(2,8),s=step.value.trim();
+  const milestones=ms.read(),first=s?{id:annualId("s"),text:s,milestoneId:milestones[0]?.id||"",date:"",why:"",doneOn:""}:null;
+  const g={id,area:area.value,title:title.value.trim(),why:why.value.trim(),finish:fin.value.trim(),step:s,own:!!s,stepDay:s?today():"",milestones,done:[],minutes:10,focus:"",photo:"",tip:"",key:"",...(first?{planSteps:[first],activePlanStep:first.id}:{})};
+  if(annualSave({...p,started:true,ids:[...p.ids,id]},()=>state.goals.push(g))){if(again)annualNewGoal();else annualMilestones(id)}
+ };
+ open(el("p",{class:"annual-kicker"},journey?"STEP 3 OF 3 • CREATE":"A GOAL FOR 2027"),el("h2",{},"Turn a wish into a goal"),
+  el("p",{class:"hint"},"Start with one meaningful goal. Everything beyond its name is optional."),
+  ...field("a-area","Life area",area),...field("a-title","My goal",title),...field("a-why","Why it matters",why),
+  ...field("a-fin","What success looks like",fin),el("h3",{},"Milestones (optional)"),el("p",{class:"hint"},"Break it into little signs of progress. Choose dates only if useful."),...ms.nodes,
+  ...field("a-step","First small step",step),note,el("div",{class:"row"},btn("Save to my board",()=>commit(false),"primary"),btn("Save & add another",()=>commit(true)),btn("Finish without adding",close)));
+}
+function annualId(prefix){return prefix+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,8)}
+function planProgress(items){
+ const n=items.filter(s=>s.doneOn).length;
+ return items.length?n+" of "+items.length+" little steps done":"No little steps planned yet";
+}
+function annualStepContext(g){
+ const s=g?.planSteps?.find(x=>x.id===g.activePlanStep&&x.text===g.step&&!x.doneOn);if(!s)return null;
+ const m=g.milestones?.find(x=>x.id&&x.id===s.milestoneId);
+ const steps=(g.planSteps||[]).filter(x=>x.milestoneId===s.milestoneId);
+ return el("p",{class:"hint annual-active"},(m?"🌱 Supports: "+m.text:"🌱 Supports: "+g.title)+" · "+planProgress(steps));
+}
+function annualPath(g){
+ const steps=g.planSteps||[],ms=g.milestones||[];
+ // A milestone is reached by the user's decision, not just by ticking every step.
+ const row=(s)=>el("li",{class:"annual-little"},el("span",{},s.doneOn?"✓ ":"○ ",s.text,s.date?el("small",{},nice(s.date)):null,s.why?el("small",{},s.why):null),
+  s.doneOn?el("small",{},"Done "+nice(s.doneOn)):g.activePlanStep===s.id&&g.step===s.text?el("small",{class:"annual-active"},"Today's step"):btn("Use in Today",()=>activateAnnualStep(g.id,s.id)));
+ const items=(m)=>steps.filter(s=>s.milestoneId===m.id&&!!m.id);
+ const unlinked=steps.filter(s=>!ms.some(m=>m.id&&m.id===s.milestoneId));
+ return el("div",{class:"annual-path"},
+  ...ms.map(m=>el("div",{class:"annual-path-node"},el("b",{},(m.done?"✓ ":"◇ ")+m.text),el("small",{},(m.date?nice(m.date)+" · ":"")+planProgress(items(m))),items(m).length?el("ul",{class:"miles"},...items(m).map(row)):null)),
+  unlinked.length?el("div",{class:"annual-path-node"},el("b",{},"Other little steps"),el("small",{},planProgress(unlinked)),el("ul",{class:"miles"},...unlinked.map(row))):null);
+}
+function activateAnnualStep(goalId,stepId){
+ const g=state.goals.find(x=>x.id===goalId),s=g?.planSteps?.find(x=>x.id===stepId);
+ if(!g||!s||s.doneOn)return;
+ sheet=null;
+ if(g.draft?.trim()){alertBox("You have a draft for your current step. Finish it first so your answer stays linked to the right question.");return}
+ if(g.done.some(d=>d.day===today())){alertBox("You've already taken a small step today for this goal. Keep this one planned for another day.");return}
+ const apply=()=>{
+  const x=state.goals.find(y=>y.id===goalId),item=x?.planSteps?.find(y=>y.id===stepId);
+  if(!x||!item||item.doneOn||x.draft?.trim()||x.done.some(d=>d.day===today()))return;
+  if(annualSave(annualData(),()=>Object.assign(x,{step:item.text,stepDay:today(),own:true,tip:"",activePlanStep:item.id,pause:""}))){close();show("today")}
+ };
+ if(g.step&&g.step!==s.text){open(el("h2",{},"Choose today's step"),el("p",{},"Current: "+g.step),el("p",{},"Planned: "+s.text),el("p",{class:"hint"},"This replaces the current suggestion for today. Any existing planned steps stay in your yearly plan."),el("div",{class:"row"},btn("Use planned step",apply,"primary"),btn("Keep current",close)))}else apply();
+}
+function annualMilestones(id){
+ sheet=null;const g=state.goals.find(x=>x.id===id);if(!g)return;
+ const ms=annualMilestoneEditor(g.milestones||[]);
+ const stepRows=el("div",{class:"annual-step-editor"}),status=el("p",{class:"hint",role:"status"});
+ const buildOptions=(select,selected)=>{
+  select.replaceChildren(el("option",{value:""},"No milestone / whole goal"),...ms.read().map(m=>el("option",{value:m.id},m.text)));
+  select.value=selected;if(select.value!==selected)select.value="";
+ };
+ const syncOptions=()=>[...stepRows.querySelectorAll("select")].forEach(q=>buildOptions(q,q.value));
+ const add=s=>{
+  if(stepRows.children.length>=60){status.textContent="Keep up to 60 planned little steps per goal.";return}
+  const text=el("input",{type:"text",maxlength:140,value:str(s.text),placeholder:"A practical small action","aria-label":"Little step"});
+  const link=el("select",{"aria-label":"Milestone this step supports"});buildOptions(link,str(s.milestoneId));
+  const date=el("input",{type:"date",value:str(s.date),"aria-label":"Planned step date"});
+  const why=el("input",{type:"text",maxlength:180,value:str(s.why),placeholder:"How this helps (optional)","aria-label":"How this step helps"});
+  const check=el("input",{type:"checkbox",checked:!!s.doneOn,"aria-label":"Little step completed"});
+  const active=g.activePlanStep&&g.activePlanStep===s.id&&g.step===s.text;
+  if(active){text.disabled=true;check.disabled=true}
+  const r=el("div",{class:"annual-milestone-edit","data-sid":str(s.id)||annualId("s"),"data-doneon":str(s.doneOn)},text,link,why,date,el("label",{class:"check"},check,active?"Complete it in Today":"Done"),active?null:btn("Remove",()=>r.remove()));
+  stepRows.append(r);status.textContent="";
+ };
+ // Reuse stable IDs for legacy milestones before showing selections, without editing the saved goal.
+ (g.planSteps||[]).forEach(add);
+ const observe=new MutationObserver(syncOptions);observe.observe(ms.nodes[0],{childList:true});
+ ms.nodes[0].addEventListener("input",syncOptions);ms.nodes[0].addEventListener("change",syncOptions);
+ dlg.addEventListener("close",()=>observe.disconnect(),{once:true});
+ open(el("h2",{},"Plan: "+g.title),el("p",{class:"hint"},"Map little steps to milestones, and choose one to do in Today. Finished steps count towards their milestone; you still decide when the milestone itself is reached."),
+  el("h3",{},"Milestones"),...ms.nodes,el("h3",{},"Little steps"),el("p",{class:"hint"},"Choose which milestone each action helps. Dates and explanations are optional."),stepRows,btn("+ Add little step",()=>add({})),status,
+  el("div",{class:"row"},btn("Save plan",()=>{
+   const milestones=ms.read(),x=state.goals.find(y=>y.id===id);if(!x)return;
+   const steps=cleanPlannedSteps([...stepRows.children].map(r=>{const [text,why,date,check]=r.querySelectorAll("input");const link=r.querySelector("select");return{id:r.dataset.sid,text:text.value.trim(),milestoneId:milestones.some(m=>m.id===link.value)?link.value:"",why:why.value.trim(),date:date.value,doneOn:check.checked?(r.dataset.doneon||today()):""}}));
+   const p=annualData();if(annualSave({...p,started:true,ids:[...p.ids,id]},()=>{x.milestones=milestones;x.planSteps=steps}))close();
+  },"primary"),btn("Cancel",close)));
+}
+
+
+// Import a plan-only file. It never replaces a map, current step, photo, history or draft.
+function annualImportDate(value){
+ const s=str(value);if(!/^2027-\d{2}-\d{2}$/.test(s))return "";
+ const d=new Date(s+"T00:00:00Z");return !isNaN(d.getTime())&&d.toISOString().slice(0,10)===s?s:"";
+}
+function annualValidateImport(data){
+ if(!data||data.type!=="goalmap-2027-plan"||data.version!==1||data.year!==2027||!Array.isArray(data.goals)||!data.goals.length||data.goals.length>30)throw new Error("Choose a valid Goal Map 2027 plan file.");
+ const seen=new Set(),norm=s=>str(s).trim();
+ return {goals:data.goals.map(g=>{
+  if(!g||!norm(g.id)||seen.has(g.id)||!Array.isArray(g.milestones)||!Array.isArray(g.steps)||g.milestones.length>12||g.steps.length>60)throw new Error("The file contains an invalid goal plan.");
+  seen.add(g.id);
+  return {id:g.id,title:norm(g.title).slice(0,80),milestones:g.milestones.map(m=>({text:norm(m?.text).slice(0,160),date:annualImportDate(m?.date)})).filter(m=>m.text),
+   steps:g.steps.map(s=>({text:norm(s?.text).slice(0,140),milestone:norm(s?.milestone).slice(0,160),why:norm(s?.why).slice(0,180),date:annualImportDate(s?.date)})).filter(s=>s.text)};
+ })};
+}
+function annualPlanMerge(plan,source){
+ const next=JSON.parse(JSON.stringify(source)),p=cleanAnnual(next.plan2027)||emptyAnnual();
+ const seen=new Set(p.ids),normal=v=>str(v).trim().toLowerCase(),stats={matched:0,milestones:0,steps:0,selected:0,skipped:0},details=[],missing=[];
+ for(const a of plan.goals){
+  const g=next.goals.find(x=>x.id===a.id);
+  if(!g){missing.push(a.title||"An unmatched goal");continue}
+  stats.matched++;if(!seen.has(g.id)){seen.add(g.id);stats.selected++}
+  const out={title:g.title,milestones:0,steps:0};
+  g.milestones=g.milestones||[];g.planSteps=g.planSteps||[];
+  const byText=text=>g.milestones.find(m=>normal(m.text)===normal(text));
+  for(const candidate of a.milestones){
+   if(byText(candidate.text))continue;
+   if(g.milestones.length>=12){stats.skipped++;continue}
+   g.milestones.push({id:annualId("m"),text:candidate.text,date:candidate.date,done:false});out.milestones++;stats.milestones++;
+  }
+  for(const candidate of a.steps){
+   if(g.planSteps.some(s=>normal(s.text)===normal(candidate.text)))continue;
+   if(g.planSteps.length>=60){stats.skipped++;continue}
+   const milestone=candidate.milestone?byText(candidate.milestone):null;
+   if(candidate.milestone&&!milestone){stats.skipped++;continue}
+   if(milestone&&!milestone.id)milestone.id=annualId("m");
+   g.planSteps.push({id:annualId("s"),text:candidate.text,milestoneId:milestone?.id||"",why:candidate.why,date:candidate.date,doneOn:""});
+   out.steps++;stats.steps++;
+  }
+  details.push(out);
+ }
+ next.plan2027={...p,started:p.started||stats.matched>0,ids:[...seen]};return {next,stats,details,missing};
+}
+function annualImport(){
+ sheet=null;const file=el("input",{type:"file",accept:".json,application/json,text/plain",id:"annual-import-file"});
+ const raw=el("textarea",{id:"annual-import-text",rows:4,maxlength:100000,placeholder:"Or paste your 2027 plan JSON"});
+ const note=el("p",{class:"hint",role:"alert"}),review=btn("Review plan",async()=>{
+  review.disabled=true;
+  try{
+   if(file.files[0]?.size>100000)throw new Error("This is not a small plan file. Choose a 2027 plan, not a full map backup.");
+   const text=file.files[0]?await file.files[0].text():raw.value;
+   if(text.length>100000)throw new Error("This plan file is too large.");
+   const plan=annualValidateImport(JSON.parse(text));
+   if(dlg.open&&file.isConnected)annualImportReview(plan);
+  }catch(e){if(note.isConnected)note.textContent=e instanceof SyntaxError?"That file is not a valid JSON plan.":e.message}
+  review.disabled=false;
+ },"primary");
+ open(el("h2",{},"Import 2027 plan"),el("p",{class:"hint"},"Import only milestones and little steps for goals already on your board. Your pictures, history, reflections and current steps stay as they are."),
+  ...field("annual-import-file","Choose your private plan file",file),...field("annual-import-text","Or paste plan text",raw),note,el("div",{class:"row"},review,btn("Cancel",close)));
+}
+function annualImportReview(plan){
+ const preview=annualPlanMerge(plan,state),s=preview.stats,note=el("p",{class:"hint",role:"alert"});
+ const apply=()=>{
+  const latest=annualPlanMerge(plan,state);
+  if(!latest.stats.matched){note.textContent="No matching goals were found. Nothing was changed.";return}
+  if(annualSave(latest.next.plan2027,()=>{state=latest.next})){close()}
+ };
+ open(el("h2",{},"Review your plan"),el("p",{},s.matched+" matching goals · "+s.milestones+" new milestones · "+s.steps+" new little steps."),
+  el("p",{class:"hint"},"These are options for progress, not a new task quota. Existing milestones, completed work and current steps won't be replaced."),
+  el("ul",{},...preview.details.map(d=>el("li",{},d.title+" — "+d.milestones+" milestones, "+d.steps+" steps"))),
+  preview.missing.length?el("p",{class:"hint"},"Unmatched goals (skipped): "+preview.missing.join(", ")):null,
+  s.skipped?el("p",{class:"hint"},s.skipped+" items couldn't be added because their milestone was missing or the goal was full."):null,
+  note,el("div",{class:"row"},s.matched?btn("Add to my 2027 plan",apply,"primary"):null,btn("Cancel",close)));
+}
+
+
+function show(tab){
+ if(tab==="learning"){show("me");notifyUnavailable(AI_DISABLED);return}
+ if(!["board","today","plan","me"].includes(tab))tab="board";
+ if(arranging&&tab!=="board")arrange(false);
+ document.body.dataset.tab=tab;
+ for(const b of $("#tabs").children)b.dataset.tab===tab?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current");
+ // Pictures can only be placed while the board is on screen.
+ if(tab==="board")place();
+ if(tab==="plan")annualRender();
+ scrollTo(0,0);
+}
+for(const b of $("#tabs").children)b.addEventListener("click",()=>show(b.dataset.tab));
+addEventListener("hashchange",()=>show(location.hash.slice(1)));
+$("#pick").addEventListener("click",()=>pick());
+$("#more").addEventListener("click",()=>pick());
+makeUnavailable($("#ai"));
+makeUnavailable($("#learning-map"));
+$("#privacy").addEventListener("click",()=>open(el("h2",{},"Privacy & credits"),
+ el("p",{},"Goals, pictures, notes, plans and progress are stored in this browser on this device, not sent anywhere. Clearing browser data or changing browsers may remove them. Export a backup if you want to keep them."),
+ el("p",{},"External Google AI and calendar links open only when you choose. Goal Map does not send your goal data; the external service has its own privacy terms. Use the calendar file for an offline reminder."),
+ el("p",{},"© 2026 Goal Map creator. Original application design and code: all rights reserved where applicable. You may use the app for personal planning. No open-source licence is granted for the application."),
+ el("p",{class:"hint"},"Illustrations generated using Higgsfield; Dancing Script font distributed under the SIL Open Font License (see bundled notice)."),btn("Close",close,"primary")));
+
+const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+let prompt_;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();prompt_=e;$("#install").hidden=false});
+if(!framed&&!standalone&&/iphone|ipad|ipod/i.test(navigator.userAgent))$("#install").hidden=false;
+$("#install").addEventListener("click",async()=>{if(prompt_){prompt_.prompt();await prompt_.userChoice;prompt_=null;$("#install").hidden=true}else alertBox("In Safari, tap the Share button and then “Add to Home Screen”.")});
+if(!framed&&"serviceWorker"in navigator&&location.protocol.startsWith("http")){
+ navigator.serviceWorker.register("sw.js",{scope:"./",updateViaCache:"none"}).catch(()=>{});
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&(!dlg.open||dlg.dataset.view==="goal"))render()});
+show(location.hash.slice(1));$("#saved").textContent="Saved on this device only.";render();
+</script>
+</body>
+</html>
+
